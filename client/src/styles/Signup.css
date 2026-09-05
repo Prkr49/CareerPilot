@@ -1,0 +1,67 @@
+/* Signup Specific Styles */
+@import url('./Login.css'); /* Reuse all login layout & input styles */
+
+/* Password Strength Meter Container */
+.password-strength-container {
+  margin-top: -0.5rem;
+  margin-bottom: 1.5rem;
+  padding: 0 0.5rem;
+}
+
+.password-strength-bars {
+  display: flex;
+  gap: 0.25rem;
+  height: 6px;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 0.5rem;
+  background: #e2e8f0;
+}
+
+.strength-bar {
+  flex: 1;
+  height: 100%;
+  background: transparent;
+  transition: background-color 0.3s ease;
+}
+
+/* Strength Text */
+.password-strength-text {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: right;
+  display: block;
+}
+
+/* Colors based on strength level */
+.strength-weak .bar-1 { background-color: #ef4444; }
+.strength-weak .password-strength-text { color: #ef4444; }
+
+.strength-fair .bar-1, .strength-fair .bar-2 { background-color: #f59e0b; }
+.strength-fair .password-strength-text { color: #f59e0b; }
+
+.strength-good .bar-1, .strength-good .bar-2, .strength-good .bar-3 { background-color: #10b981; }
+.strength-good .password-strength-text { color: #10b981; }
+
+.strength-strong .bar-1, .strength-strong .bar-2, .strength-strong .bar-3, .strength-strong .bar-4 { background-color: #059669; }
+.strength-strong .password-strength-text { color: #059669; }
+
+/* Custom Signup Button Color (Green as requested or blue) */
+.btn-signup {
+  width: 100%;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: white;
+  padding: 1rem;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 1.1rem;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 4px 14px 0 rgba(16, 185, 129, 0.39);
+}
+
+.btn-signup:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
+}
