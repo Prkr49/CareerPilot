@@ -234,18 +234,6 @@ npm start
   - Build Command: `npm run build`
   - Output Directory: `build`
 
----
 
-## 📸 Screenshots
 
-### 🔐 Login Page
-![Login](./screenshots/login.png)
 
-### 📝 Signup Page
-![Signup](./screenshots/Signup.png)
-
-### 📊 Dashboard
-![Dashboard](./screenshots/Dashboard.png)
-
-### ➕ Add Job Page
-![Add Job](./screenshots/AddJobs.png)
