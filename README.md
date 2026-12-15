@@ -63,7 +63,7 @@ It helps job seekers, students, and professionals organize job applications, tra
 - **Backend:** Node.js, Express 5, Mongoose (MongoDB Atlas)
 - **AI Integration:** `@google/generative-ai` (Google Gemini API), LangChain (`@langchain/google-genai`, `@langchain/mongodb`, `@langchain/textsplitters`, `@langchain/core`)
 - **Embeddings & Semantic Search:** `gemini-embedding-2` + MongoDB Atlas Vector Search
-- **RAG & PDF Handling:** LangChain text splitters/vector store, `pdf-parse` (text extraction), `multer` (PDF uploads)
+- **RAG & PDF Handling:** LangChain text splitters/vector store, `pdf-parse` (text extraction), `multer` (PDF/TXT/MD uploads)
 - **Email Service:** Brevo API (`@getbrevo/brevo`)
 - **Authentication:** JSON Web Tokens (JWT) + bcryptjs
 - **Rate Limiting:** Custom Express Rate Limiter Middleware
@@ -79,9 +79,9 @@ careerpilot/
 │   └── src/
 │       ├── components/        # UI & AI Chat components
 │       │   └── ai/            # Modular AI chat (ChatSidebar, ChatWindow, etc.)
-│       ├── pages/             # Dashboard, Login, Signup, AddJob, CareerAssistant, ResumeAnalyzer, ResumeChat, etc.
-│       ├── services/          # API & Gemini services (chatService.js, gemini.js, analyzeService.js)
-│       ├── styles/            # CSS styles & design tokens (incl. ResumeAnalyzer.css)
+│       ├── pages/             # Dashboard, Login, Signup, AddJob, CareerAssistant, ResumeAnalyzer, ResumeChat
+│       ├── services/          # API clients (chatService.js, gemini.js, analyzeService.js + getAnalysis)
+│       ├── styles/            # CSS styles (ResumeAnalyzer.css, ResumeChat.css, Dashboard.css, etc.)
 │       └── utils/             # Axios API instance (api.js)
 │   ├── .gitignore             # Client production ignore rules
 │   └── package.json           # Frontend dependencies & scripts
@@ -91,7 +91,7 @@ careerpilot/
 │   ├── middleware/            # Auth & rate limiter middleware
 │   ├── models/                # Mongoose schemas (User, Job, Task, ResumeAnalysis, Chat)
 │   ├── routes/                # Express API routes (auth, jobs, tasks, chat, gemini, analyze)
-│   ├── services/              # Business services (brevo, pdf, embedding, vector search, RAG generation)
+│   ├── services/              # brevo, pdf (extractUploadText), embedding, vector search, RAG analysis + chat
 │   ├── .env                   # Server environment variables (ignored by git)
 │   ├── .gitignore             # Server production ignore rules
 │   └── package.json           # Backend dependencies & scripts
@@ -160,6 +160,46 @@ npm start
 
 ---
 
+## 💬 Using the RAG Skill Gap Chat
+
+Open `http://localhost:3000/resume-chat` after logging in (or click **Skill Gap Chat** on the dashboard). The flow is:
+
+1. Choose a resume PDF (max 5MB).
+2. Add a job description by uploading a PDF/TXT/MD file and/or pasting the text.
+3. Click **Analyze & start chat**. CareerPilot extracts and chunks the resume, embeds the chunks, stores them in Atlas Vector Search, retrieves the sections most relevant to the JD, and saves a structured gap analysis.
+4. Review `matchScore`, `matchingSkills`, **missing technical skills**, `resumeImprovements`, and `interviewTopics`.
+5. Ask follow-ups such as "Which technical skills am I missing?" or "Give me a 30-day learning plan." Each question is re-embedded and used to retrieve fresh resume sections; Gemini answers from those sections plus the saved findings and chat history.
+6. Old chats appear in the sidebar and can be reopened or deleted.
+
+All requests require the `x-auth-token` header returned by `/api/auth/login`. Example requests:
+
+```bash
+# 1. Upload resume + JD file (or send only pasted text in the jobDescription field)
+curl -X POST http://localhost:5000/api/analyze/resume \
+  -H "x-auth-token: <JWT>" \
+  -F "resume=@resume.pdf" \
+  -F "jobDescription=@jd.pdf"
+
+# 2. Create a chat linked to the returned analysisId
+curl -X POST http://localhost:5000/api/chat \
+  -H "x-auth-token: <JWT>" \
+  -H "Content-Type: application/json" \
+  -d '{"analysisId":"<analysisId>"}'
+
+# 3. Ask a grounded follow-up
+curl -X POST http://localhost:5000/api/chat/<chatId>/message \
+  -H "x-auth-token: <JWT>" \
+  -H "Content-Type: application/json" \
+  -d '{"sender":"user","text":"Which technical skills am I missing?"}'
+
+# 4. Reload a saved analysis when resuming a chat
+curl http://localhost:5000/api/analyze/<analysisId> -H "x-auth-token: <JWT>"
+```
+
+> If the Atlas vector index is unavailable, the chat falls back to the resume sections captured during the initial analysis, so the saved findings remain usable.
+
+---
+
 ## 🗂️ API Endpoints
 
 ### 🔑 Authentication (`/api/auth`)
@@ -224,7 +264,7 @@ npm start
 }
 ```
 
-*When no job description is provided, `retrievedChunks` and the AI analysis fields are omitted and a `message` confirms the resume was indexed.*
+*When no job description is provided, `retrievedChunks` and the AI analysis fields are omitted and a `message` confirms the resume was indexed. `GET /api/analyze/:id` returns the same fields without the raw `resumeText` and full `chunks` arrays.*
 
 ---
 
@@ -235,7 +275,7 @@ npm start
   - Build Command: `npm install`
   - Start Command: `npm start`
   - Set Environment Variables (`PORT`, `JWT_SECRET`, `MONGO_URI`, `BREVO_API_KEY`, `FROM_EMAIL`, `CLIENT_URL`, `GEMINI_API_KEY`, `GEMINI_EMBEDDING_MODEL`, `ATLAS_VECTOR_INDEX`, `ATLAS_VECTOR_COLLECTION`).
-  - Ensure the MongoDB Atlas Vector Search index for the Resume Analyzer exists in the deployed cluster.
+  - Ensure the MongoDB Atlas Vector Search index exists in the deployed cluster; it powers both the Resume Analyzer and Skill Gap Chat retrieval.
 
 - **Frontend (Vercel / Netlify)**:
   - Deploy the `client/` directory.
