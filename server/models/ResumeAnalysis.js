@@ -20,6 +20,30 @@ const ResumeAnalysisSchema = new mongoose.Schema(
       type: String,
     },
 
+    jobDescriptionFileName: {
+      type: String,
+    },
+
+    numPages: {
+      type: Number,
+    },
+
+    chunkCount: {
+      type: Number,
+    },
+
+    matchScore: {
+      type: Number,
+    },
+
+    matchingSkills: [String],
+
+    missingSkills: [String],
+
+    resumeImprovements: [String],
+
+    interviewTopics: [String],
+
     chunks: [
       {
         text: { type: String },

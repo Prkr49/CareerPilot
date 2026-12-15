@@ -12,6 +12,7 @@ import {
   FiArrowLeft,
   FiLoader,
   FiCpu,
+  FiMessageCircle,
 } from "react-icons/fi";
 
 function ResumeAnalyzer() {
@@ -224,6 +225,18 @@ function ResumeAnalyzer() {
                       })}
                     </div>
                   </div>
+                )}
+
+                {result.analysisId && (
+                  <button
+                    type="button"
+                    className="analyzer-submit"
+                    onClick={() =>
+                      navigate("/resume-chat", { state: { analysis: result } })
+                    }
+                  >
+                    <FiMessageCircle /> Discuss these results in Skill Gap Chat
+                  </button>
                 )}
               </>
             )}

@@ -5,6 +5,7 @@ import Dashboard from "./pages/Dashboard";
 import AddJob from "./pages/AddJob";
 import CareerAssistant from "./pages/CareerAssistant";
 import ResumeAnalyzer from "./pages/ResumeAnalyzer";
+import ResumeChat from "./pages/ResumeChat";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import VerifyEmail from "./pages/VerifyEmail";
@@ -24,6 +25,7 @@ function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/add-job" element={<AddJob />} />
         <Route path="/resume-analyzer" element={<ResumeAnalyzer />} />
+        <Route path="/resume-chat" element={<ResumeChat />} />
         <Route path="/career-ai" element={<CareerAssistant />} />
       </Routes>
     </BrowserRouter>

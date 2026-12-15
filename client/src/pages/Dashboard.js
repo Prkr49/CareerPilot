@@ -5,7 +5,7 @@ import API from "../utils/api";
 import "../styles/Dashboard.css";
 import { 
   FiBriefcase, FiCpu, FiFileText, FiTrendingUp,
-  FiTarget, FiGithub, FiLinkedin, FiMail
+  FiTarget, FiGithub, FiLinkedin, FiMail, FiMessageCircle
 } from "react-icons/fi";
 import { 
   MdSchool, MdPersonOutline, MdGroup, MdWorkOutline 
@@ -44,6 +44,9 @@ function Dashboard() {
         <div className="nav-actions">
           <button onClick={() => navigate("/career-ai")} className="btn-primary">
             <FiCpu /> AI Assistant
+          </button>
+          <button onClick={() => navigate("/resume-chat")} className="btn-outline">
+            <FiMessageCircle /> Skill Gap Chat
           </button>
           <button onClick={() => navigate("/add-job")} className="btn-outline">
             <FiBriefcase /> Add Job
@@ -101,6 +104,15 @@ function Dashboard() {
             <div className="feature-icon-wrapper icon-pink"><FiFileText /></div>
             <h3>Resume Analyzer</h3>
             <p>AI-powered ATS score and resume improvement suggestions.</p>
+          </div>
+          <div
+            className="feature-card"
+            onClick={() => navigate("/resume-chat")}
+            style={{ cursor: "pointer" }}
+          >
+            <div className="feature-icon-wrapper icon-purple"><FiMessageCircle /></div>
+            <h3>Skill Gap Chat</h3>
+            <p>Upload your resume and a job description, then chat about the missing skills.</p>
           </div>
           <div className="feature-card">
             <div className="feature-icon-wrapper icon-green"><FiTrendingUp /></div>

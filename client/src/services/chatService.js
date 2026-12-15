@@ -1,8 +1,8 @@
 import API from "../utils/api";
 
-// Create a new chat
-export const createChat = async () => {
-  const res = await API.post("/chat");
+// Create a new chat, optionally grounded in a saved resume analysis
+export const createChat = async (analysisId) => {
+  const res = await API.post("/chat", analysisId ? { analysisId } : {});
   return res.data;
 };
 

@@ -42,6 +42,13 @@ It helps job seekers, students, and professionals organize job applications, tra
 - Auth-protected page (`/resume-analyzer`) with file selection, loading/error states, and scored results
 - *Requires a configured `GEMINI_API_KEY` and a MongoDB Atlas Vector Search index (setup steps below)*
 
+### 💬 RAG Skill Gap Chat
+- Dedicated `/resume-chat` page: upload a resume PDF **and** a job description (PDF/TXT/MD file or pasted text)
+- Shows the saved gap analysis: match score, matching skills, **missing technical skills**, resume improvements, and interview topics
+- Follow-up chat is grounded in the candidate's own resume via semantic retrieval on each question, with the saved analysis and conversation history as context
+- Chats are linked to their analysis, persisted per user, listed in a sidebar, and can be resumed or deleted
+- Works without a live Atlas index by falling back to the resume sections captured during the initial analysis
+
 ### 🎨 Modern SaaS UI / UX & Production Readiness
 - Responsive, premium dark/light SaaS layout
 - Glassmorphic card styling, hover micro-animations, and clean typography
@@ -72,7 +79,7 @@ careerpilot/
 │   └── src/
 │       ├── components/        # UI & AI Chat components
 │       │   └── ai/            # Modular AI chat (ChatSidebar, ChatWindow, etc.)
-│       ├── pages/             # Dashboard, Login, Signup, AddJob, CareerAssistant, ResumeAnalyzer, etc.
+│       ├── pages/             # Dashboard, Login, Signup, AddJob, CareerAssistant, ResumeAnalyzer, ResumeChat, etc.
 │       ├── services/          # API & Gemini services (chatService.js, gemini.js, analyzeService.js)
 │       ├── styles/            # CSS styles & design tokens (incl. ResumeAnalyzer.css)
 │       └── utils/             # Axios API instance (api.js)
@@ -82,7 +89,7 @@ careerpilot/
 │   ├── config/                # Database connection (db.js)
 │   ├── controllers/           # Controllers (auth, chat, gemini, job, task, analyze)
 │   ├── middleware/            # Auth & rate limiter middleware
-│   ├── models/                # Mongoose schemas (User, Job, Task, ResumeAnalysis)
+│   ├── models/                # Mongoose schemas (User, Job, Task, ResumeAnalysis, Chat)
 │   ├── routes/                # Express API routes (auth, jobs, tasks, chat, gemini, analyze)
 │   ├── services/              # Business services (brevo, pdf, embedding, vector search, RAG generation)
 │   ├── .env                   # Server environment variables (ignored by git)
@@ -184,10 +191,10 @@ npm start
 ### 🤖 AI Chat & Gemini (`/api/chat` & `/api/gemini`)
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `POST` | `/api/chat` | Create a new chat session |
+| `POST` | `/api/chat` | Create a new chat session (optional `analysisId` makes it a RAG skill-gap chat) |
 | `GET` | `/api/chat` | Get all chat sessions for user |
 | `GET` | `/api/chat/:id` | Get details/messages of a specific chat |
-| `POST` | `/api/chat/:id/message` | Send message to AI in a chat session |
+| `POST` | `/api/chat/:id/message` | Send a message; RAG chats answer from the linked resume analysis |
 | `DELETE` | `/api/chat/:id` | Delete a chat session |
 | `POST` | `/api/gemini/ask` | Direct prompt endpoint to Gemini AI |
 
@@ -196,7 +203,8 @@ npm start
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `POST` | `/api/analyze/resume` | Upload a resume PDF (multipart field `resume`, max 5MB) with an optional `jobDescription` field. Extracts text → chunks → embeds → stores vectors → semantically retrieves top sections → (with a job description) returns a structured AI match analysis. |
+| `POST` | `/api/analyze/resume` | Upload a resume PDF (multipart field `resume`, max 5MB) with a `jobDescription` field containing pasted text and/or an uploaded PDF/TXT/MD file. Extracts text → chunks → embeds → stores vectors → semantically retrieves top sections → returns a structured AI match analysis. |
+| `GET` | `/api/analyze/:id` | Fetch a saved analysis for the logged-in user (used to resume a skill-gap chat). |
 
 **Successful response (`201`):**
 
@@ -204,6 +212,7 @@ npm start
 {
   "analysisId": "...",
   "fileName": "resume.pdf",
+  "jobDescriptionFileName": "jd.pdf",
   "numPages": 3,
   "chunkCount": 42,
   "retrievedChunks": [{ "text": "...", "score": 0.91 }],

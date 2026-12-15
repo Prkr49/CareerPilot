@@ -1,7 +1,10 @@
 const Chat = require("../models/Chat");
+const ResumeAnalysis = require("../models/ResumeAnalysis");
 const { GoogleGenerativeAI } = require("@google/generative-ai");
+const { searchSimilarChunks } = require("../services/vectorService");
+const { generateRagChatAnswer } = require("../services/ragChatService");
 
-// Helper to query Gemini AI
+// Helper to query Gemini AI for general career chats
 const getAiResponse = async (prompt) => {
   try {
     if (!process.env.GEMINI_API_KEY) {
@@ -19,12 +22,29 @@ const getAiResponse = async (prompt) => {
   }
 };
 
-// Create a new chat
+// Create a new chat, optionally linked to a saved resume analysis
 exports.createChat = async (req, res) => {
   try {
+    const { analysisId } = req.body || {};
+
+    let analysis = null;
+    if (analysisId) {
+      analysis = await ResumeAnalysis.findOne({
+        _id: analysisId,
+        user: req.user,
+      });
+
+      if (!analysis) {
+        return res.status(404).json({ message: "Resume analysis not found" });
+      }
+    }
+
     const chat = await Chat.create({
       user: req.user,
-      title: "New Chat",
+      title: analysis
+        ? `Resume · ${analysis.fileName || "analysis"}`
+        : "New Chat",
+      analysisId: analysis?._id || null,
       messages: [],
     });
 
@@ -87,10 +107,15 @@ exports.deleteChat = async (req, res) => {
   }
 };
 
-// Save messages to a chat and generate AI response if user message
+// Save messages to a chat and generate a RAG-grounded AI response when the
+// chat is linked to a resume analysis.
 exports.addMessage = async (req, res) => {
   try {
     const { sender = "user", text } = req.body;
+
+    if (!text || !String(text).trim()) {
+      return res.status(400).json({ message: "Message text is required" });
+    }
 
     const chat = await Chat.findOne({
       _id: req.params.id,
@@ -102,6 +127,11 @@ exports.addMessage = async (req, res) => {
         message: "Chat not found",
       });
     }
+
+    const history = chat.messages.map((message) => ({
+      sender: message.sender,
+      text: message.text,
+    }));
 
     chat.messages.push({
       sender,
@@ -115,7 +145,45 @@ exports.addMessage = async (req, res) => {
 
     // Generate AI response if message is from user
     if (sender === "user") {
-      const aiText = await getAiResponse(text);
+      const analysis = chat.analysisId
+        ? await ResumeAnalysis.findOne({
+            _id: chat.analysisId,
+            user: req.user,
+          })
+        : null;
+
+      let aiText;
+
+      if (analysis) {
+        let retrievedChunks = analysis.retrievedChunks || [];
+
+        // Re-retrieve sections using the follow-up question as the query.
+        // Fall back to the sections saved at upload time if vector search is
+        // unavailable (for example, before the Atlas index is created).
+        try {
+          const freshChunks = await searchSimilarChunks({
+            userId: req.user,
+            analysisId: chat.analysisId,
+            queryText: text,
+            k: 5,
+          });
+          if (freshChunks.length > 0) {
+            retrievedChunks = freshChunks;
+          }
+        } catch (error) {
+          console.error("Chat vector retrieval failed:", error.message);
+        }
+
+        aiText = await generateRagChatAnswer({
+          question: text,
+          analysis,
+          retrievedChunks,
+          history,
+        });
+      } else {
+        aiText = await getAiResponse(text);
+      }
+
       chat.messages.push({
         sender: "ai",
         text: aiText,

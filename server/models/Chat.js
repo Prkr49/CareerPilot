@@ -29,6 +29,12 @@ const chatSchema = new mongoose.Schema(
       default: "New Chat",
     },
 
+    analysisId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "ResumeAnalysis",
+      default: null,
+    },
+
     messages: [messageSchema],
   },
   {
