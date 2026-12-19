@@ -3,8 +3,8 @@ import React, { useState } from "react";
 function ChatSidebar({ chats, currentChat, setCurrentChat, handleNewChat, handleDeleteChat }) {
   const [searchQuery, setSearchQuery] = useState("");
 
-  const filteredChats = (chats || []).filter(chat => 
-    chat.title.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredChats = (chats || []).filter((chat) =>
+    (chat.title || "New Chat").toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
@@ -42,7 +42,11 @@ function ChatSidebar({ chats, currentChat, setCurrentChat, handleNewChat, handle
               }
               onClick={() => setCurrentChat(chat)}
             >
-              <span className="history-item-title">💬 {chat.title}</span>
+              <span className="history-item-title">
+                {chat.analysisId ? "📄 " : "💬 "}
+                {chat.title || "New Chat"}
+                {chat.analysisId && <span className="rag-badge">RAG</span>}
+              </span>
               <button 
                 className="delete-btn" 
                 onClick={(e) => handleDeleteChat(e, chat._id)}

@@ -57,6 +57,12 @@ const ResumeAnalysisSchema = new mongoose.Schema(
       },
     ],
 
+    retrievalMode: {
+      type: String,
+      enum: ["atlas", "fallback"],
+      default: "atlas",
+    },
+
     status: {
       type: String,
       enum: ["processing", "completed", "failed"],

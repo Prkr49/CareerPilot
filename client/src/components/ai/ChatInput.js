@@ -1,6 +1,6 @@
 import React from "react";
 
-function ChatInput({ input, setInput, sendMessage }) {
+function ChatInput({ input, setInput, sendMessage, disabled = false }) {
   return (
     <div className="chat-input">
       <input
@@ -8,14 +8,18 @@ function ChatInput({ input, setInput, sendMessage }) {
         placeholder="Ask CareerPilot AI anything..."
         value={input}
         onChange={(e) => setInput(e.target.value)}
+        disabled={disabled}
         onKeyDown={(e) => {
-          if (e.key === "Enter") {
+          if (e.key === "Enter" && !disabled) {
+            e.preventDefault();
             sendMessage();
           }
         }}
       />
 
-      <button onClick={sendMessage}>Send</button>
+      <button type="button" onClick={() => sendMessage()} disabled={disabled}>
+        {disabled ? "Sending..." : "Send"}
+      </button>
     </div>
   );
 }

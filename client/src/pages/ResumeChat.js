@@ -40,6 +40,7 @@ function ResumeChat() {
   const navigate = useNavigate();
   const location = useLocation();
   const bottomRef = useRef(null);
+  const initializedAnalysisRef = useRef(null);
 
   const [resumeFile, setResumeFile] = useState(null);
   const [jdFile, setJdFile] = useState(null);
@@ -104,7 +105,11 @@ function ResumeChat() {
       try {
         const available = await loadChats();
 
-        if (incoming?.analysisId) {
+        if (
+          incoming?.analysisId &&
+          initializedAnalysisRef.current !== incoming.analysisId
+        ) {
+          initializedAnalysisRef.current = incoming.analysisId;
           const existing = available.find(
             (item) => item.analysisId === incoming.analysisId
           );
@@ -465,18 +470,32 @@ function ResumeChat() {
                   </div>
                 </div>
 
+                {analysis.retrievalMode === "fallback" && (
+                  <p className="rc-error" style={{ margin: "0.75rem 0 0", background: "#fef3c7", color: "#92400e", borderColor: "#fde68a" }}>
+                    Using stored resume chunks fallback (configure MongoDB Atlas Vector Search index for full semantic ranking).
+                  </p>
+                )}
+
                 {analysis.retrievedChunks?.length > 0 && (
                   <details className="rc-sources">
                     <summary>Resume sections used by the retrieval step</summary>
                     {analysis.retrievedChunks.map((chunk, index) => {
-                      const relevance = Math.round((chunk.score || 0) * 100);
+                      const rawRelevance = Math.round((Number(chunk.score) || 0) * 100);
+                      const relevance = Math.max(0, Math.min(100, rawRelevance));
                       return (
                         <div className="rc-source" key={index}>
                           <div className="rc-source-bar">
-                            <span>Section {index + 1} · {relevance}% relevance</span>
-                            <div>
-                              <div style={{ width: `${relevance}%` }}></div>
-                            </div>
+                            <span>
+                              Section {index + 1}
+                              {analysis.retrievalMode !== "fallback"
+                                ? ` · ${relevance}% relevance`
+                                : ""}
+                            </span>
+                            {analysis.retrievalMode !== "fallback" && (
+                              <div>
+                                <div style={{ width: `${relevance}%` }}></div>
+                              </div>
+                            )}
                           </div>
                           <p>{chunk.text}</p>
                         </div>
@@ -497,7 +516,7 @@ function ResumeChat() {
 
                 <div className="rc-messages">
                   {messages.map((msg, index) =>
-                    msg.text === "🤖 Thinking..." ? (
+                    msg.sender === "ai" && msg.text === "🤖 Thinking..." ? (
                       <TypingIndicator key={index} />
                     ) : (
                       <ChatMessage key={index} msg={msg} />

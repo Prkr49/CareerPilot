@@ -1,0 +1,563 @@
+/* ============================================================
+   CareerPilot Global Theme System (Light & Dark UI)
+   ============================================================ */
+
+:root {
+  --cp-bg: #f8fafc;
+  --cp-surface: #ffffff;
+  --cp-surface-2: #f1f5f9;
+  --cp-border: #e2e8f0;
+  --cp-text: #0f172a;
+  --cp-text-muted: #64748b;
+  --cp-accent: #4f46e5;
+  --cp-accent-2: #7c3aed;
+  --cp-accent-soft: #eef2ff;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --cp-bg: #0b1120;
+  --cp-surface: #111a2e;
+  --cp-surface-2: #1a2640;
+  --cp-border: rgba(148, 163, 184, 0.2);
+  --cp-text: #f1f5f9;
+  --cp-text-muted: #94a3b8;
+  --cp-accent: #818cf8;
+  --cp-accent-2: #a78bfa;
+  --cp-accent-soft: rgba(99, 102, 241, 0.16);
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--cp-bg);
+  color: var(--cp-text);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* ============ Theme Toggle Button ============ */
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.52rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: rgba(255, 255, 255, 0.9);
+  color: #1e293b;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  transition: all 0.2s ease;
+}
+
+.theme-toggle-btn:hover {
+  border-color: #6366f1;
+  color: #4f46e5;
+  transform: translateY(-1px);
+}
+
+.theme-toggle-icon {
+  display: inline-flex;
+  align-items: center;
+  font-size: 1rem;
+}
+
+.theme-toggle-floating {
+  position: fixed;
+  top: 1.25rem;
+  right: 1.25rem;
+  z-index: 60;
+}
+
+[data-theme="dark"] .theme-toggle-btn {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(148, 163, 184, 0.28);
+  color: #fde68a;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .theme-toggle-btn:hover {
+  border-color: #818cf8;
+  color: #fef3c7;
+  background: rgba(30, 41, 59, 1);
+}
+
+/* ============ Auth Pages (Login / Signup / Forgot / Reset / Verify) ============ */
+[data-theme="dark"] .login-wrapper,
+[data-theme="dark"] .forgot-wrapper {
+  background-color: #0b1120;
+}
+
+[data-theme="dark"] .login-right {
+  background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.14), transparent 45%),
+              #0b1120;
+}
+
+[data-theme="dark"] .glass-card {
+  background: rgba(17, 26, 46, 0.88);
+  border-color: rgba(148, 163, 184, 0.18);
+  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.65);
+}
+
+[data-theme="dark"] .glass-card h2 {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .glass-card p.welcome-text,
+[data-theme="dark"] .signup-text,
+[data-theme="dark"] .field-helper {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .input-label {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .input-field {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.24);
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .input-field::placeholder {
+  color: #64748b;
+}
+
+[data-theme="dark"] .input-field:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.18);
+}
+
+[data-theme="dark"] .input-icon,
+[data-theme="dark"] .toggle-password {
+  color: #64748b;
+}
+
+[data-theme="dark"] .toggle-password:hover,
+[data-theme="dark"] .input-group:focus-within .input-icon {
+  color: #a5b4fc;
+}
+
+[data-theme="dark"] .forgot-password,
+[data-theme="dark"] .signup-link,
+[data-theme="dark"] .back-to-login {
+  color: #a5b4fc;
+}
+
+[data-theme="dark"] .password-requirements {
+  background: rgba(30, 41, 59, 0.75);
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .alert-success {
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+[data-theme="dark"] .alert-error {
+  background-color: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+/* ============ Dashboard ============ */
+[data-theme="dark"] .dashboard-wrapper {
+  background-color: #0b1120;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .dashboard-nav {
+  background: rgba(11, 17, 32, 0.85);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .btn-outline {
+  background: #17233b;
+  color: #c7d2fe;
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+[data-theme="dark"] .btn-outline:hover {
+  background: #1f2e4d;
+  border-color: #818cf8;
+}
+
+[data-theme="dark"] .btn-danger {
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.32);
+}
+
+[data-theme="dark"] .btn-danger:hover {
+  background: rgba(239, 68, 68, 0.22);
+}
+
+[data-theme="dark"] .dashboard-hero {
+  background: radial-gradient(circle at top, rgba(79, 70, 229, 0.22) 0%, #0b1120 68%);
+}
+
+[data-theme="dark"] .hero-title,
+[data-theme="dark"] .section-title,
+[data-theme="dark"] .feature-card h3,
+[data-theme="dark"] .job-card h3,
+[data-theme="dark"] .step-card h4,
+[data-theme="dark"] .demo-card h4,
+[data-theme="dark"] .testimonial-info h4,
+[data-theme="dark"] .footer-brand h2,
+[data-theme="dark"] .footer-column h4,
+[data-theme="dark"] .task-text strong {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .hero-subtitle,
+[data-theme="dark"] .feature-card p,
+[data-theme="dark"] .job-company,
+[data-theme="dark"] .job-notes,
+[data-theme="dark"] .testimonial-text,
+[data-theme="dark"] .testimonial-info p,
+[data-theme="dark"] .footer-brand p,
+[data-theme="dark"] .footer-column a,
+[data-theme="dark"] .task-text span {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .feature-card,
+[data-theme="dark"] .step-card,
+[data-theme="dark"] .testimonial-card,
+[data-theme="dark"] .job-card,
+[data-theme="dark"] .tasks-panel {
+  background: #111a2e;
+  border-color: rgba(148, 163, 184, 0.18);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .feature-card:hover {
+  background: #17233b;
+}
+
+[data-theme="dark"] .section-container[style*="background"] {
+  background: #0f172a !important;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+[data-theme="dark"] .demo-card {
+  background: linear-gradient(135deg, #111a2e, #17233b);
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+[data-theme="dark"] .no-jobs {
+  background: #111a2e;
+  border-color: rgba(148, 163, 184, 0.28);
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .stage-chip {
+  background: #17233b;
+  border-color: rgba(148, 163, 184, 0.24);
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .job-status-select,
+[data-theme="dark"] .task-input {
+  background: #0f172a;
+  color: #f1f5f9;
+  border-color: rgba(148, 163, 184, 0.25);
+}
+
+[data-theme="dark"] .task-item {
+  background: #17233b;
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+[data-theme="dark"] .job-link {
+  color: #a5b4fc;
+}
+
+[data-theme="dark"] .dashboard-footer {
+  background: #090e1a;
+  border-top-color: rgba(148, 163, 184, 0.14);
+}
+
+[data-theme="dark"] .footer-bottom {
+  border-top-color: rgba(148, 163, 184, 0.14);
+}
+
+[data-theme="dark"] .footer-column a:hover,
+[data-theme="dark"] .social-icon:hover {
+  color: #a5b4fc;
+}
+
+[data-theme="dark"] .dashboard-error-banner {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #fca5a5;
+}
+
+/* ============ AddJob ============ */
+[data-theme="dark"] .addjob-wrapper {
+  background: radial-gradient(circle at top, rgba(79, 70, 229, 0.22), #0b1120 65%);
+}
+
+[data-theme="dark"] .addjob-card {
+  background: #111a2e;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="dark"] .addjob-header h2 {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .addjob-header p {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .addjob-input {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.25);
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .btn-addjob-secondary {
+  background: #17233b;
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+/* ============ CareerAssistant AI Chat ============ */
+[data-theme="dark"] .career-page {
+  background: #0b1120;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .chat-sidebar {
+  background: #090e1a;
+  border-right: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+[data-theme="dark"] .chat-header {
+  background: #111a2e;
+  color: #f8fafc;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .chat-header p {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .header-nav-btn {
+  background: #1a2640;
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+[data-theme="dark"] .header-nav-btn:hover {
+  background: #253456;
+}
+
+[data-theme="dark"] .welcome-container h1,
+[data-theme="dark"] .card h3 {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .welcome-container p,
+[data-theme="dark"] .card p {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .card {
+  background: #111a2e;
+  border-color: rgba(148, 163, 184, 0.18);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .card:hover {
+  border-color: #818cf8;
+  background: #17233b;
+}
+
+[data-theme="dark"] .ai-message {
+  background: #111a2e;
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .ai-message code:not(pre code) {
+  background: rgba(99, 102, 241, 0.2);
+  color: #c7d2fe;
+}
+
+[data-theme="dark"] .chat-input {
+  background: #111a2e;
+  border-top-color: rgba(148, 163, 184, 0.15);
+}
+
+[data-theme="dark"] .chat-input input {
+  background: #0f172a;
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+/* ============ Resume Analyzer ============ */
+[data-theme="dark"] .analyzer-wrapper {
+  background-color: #0b1120;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .analyzer-brand,
+[data-theme="dark"] .analyzer-head h1,
+[data-theme="dark"] .result-title,
+[data-theme="dark"] .file-info,
+[data-theme="dark"] .overview-chip .value,
+[data-theme="dark"] .loading-card h3 {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .analyzer-head p,
+[data-theme="dark"] .file-info small,
+[data-theme="dark"] .overview-chip .label,
+[data-theme="dark"] .field-label,
+[data-theme="dark"] .insight-list,
+[data-theme="dark"] .loading-card p,
+[data-theme="dark"] .chunk-text {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .analyzer-back {
+  background: #17233b;
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.25);
+}
+
+[data-theme="dark"] .analyzer-form-card,
+[data-theme="dark"] .loading-card,
+[data-theme="dark"] .result-card {
+  background: rgba(17, 26, 46, 0.9);
+  border-color: rgba(148, 163, 184, 0.2);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="dark"] .upload-label {
+  border-color: rgba(148, 163, 184, 0.3);
+}
+
+[data-theme="dark"] .upload-label:hover,
+[data-theme="dark"] .upload-label.active {
+  background: rgba(99, 102, 241, 0.14);
+  border-color: #818cf8;
+}
+
+[data-theme="dark"] .analyzer-textarea {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.25);
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .overview-chip:not(.score-chip),
+[data-theme="dark"] .chunk-item {
+  background: #17233b;
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+[data-theme="dark"] .skill-chip.good {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+[data-theme="dark"] .skill-chip.missing {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+/* ============ Resume Skill Gap Chat ============ */
+[data-theme="dark"] .rc-wrapper {
+  background: #0b1120;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .rc-upload-card,
+[data-theme="dark"] .rc-insights,
+[data-theme="dark"] .rc-chat,
+[data-theme="dark"] .rc-detail-card {
+  background: #111a2e;
+  border-color: rgba(148, 163, 184, 0.18);
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .rc-upload-head h1,
+[data-theme="dark"] .rc-insights-head h2,
+[data-theme="dark"] .rc-detail-card h3,
+[data-theme="dark"] .rc-chat-head h3 {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .rc-upload-head p,
+[data-theme="dark"] .rc-insights-head p,
+[data-theme="dark"] .rc-chat-head p,
+[data-theme="dark"] .rc-detail-card li,
+[data-theme="dark"] .rc-source p {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .rc-dropzone {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.28);
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .rc-dropzone.filled,
+[data-theme="dark"] .rc-dropzone:hover {
+  background: rgba(99, 102, 241, 0.14);
+  border-color: #818cf8;
+}
+
+[data-theme="dark"] .rc-textarea,
+[data-theme="dark"] .rc-chat-input input {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.25);
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .rc-skill-card.good {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.3);
+  color: #a7f3d0;
+}
+
+[data-theme="dark"] .rc-skill-card.missing {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #fecaca;
+}
+
+[data-theme="dark"] .rc-quick-prompts button {
+  background: #17233b;
+  color: #c7d2fe;
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+[data-theme="dark"] .rc-chat-head,
+[data-theme="dark"] .rc-chat-input {
+  background: #111a2e;
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+[data-theme="dark"] .rc-sources,
+[data-theme="dark"] .rc-source {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.18);
+}
+
+[data-theme="dark"] .rc-error {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #fca5a5;
+}

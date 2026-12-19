@@ -198,8 +198,81 @@ function ResumeAnalyzer() {
                       <div className="value">{result.chunkCount}</div>
                       <div className="label">Chunks</div>
                     </div>
+                    {Number.isFinite(result.matchScore) && (
+                      <div className="overview-chip score-chip">
+                        <div className="value">
+                          {Math.max(0, Math.min(100, Math.round(result.matchScore)))}%
+                        </div>
+                        <div className="label">Match Score</div>
+                      </div>
+                    )}
                   </div>
+                  {result.retrievalMode === "fallback" && (
+                    <p className="retrieval-note">
+                      Using stored resume chunks fallback (configure MongoDB Atlas Vector Search index for full semantic ranking).
+                    </p>
+                  )}
                 </div>
+
+                {(result.matchingSkills?.length > 0 || result.missingSkills?.length > 0) && (
+                  <div className="analyzer-skills-grid">
+                    <div className="result-card skill-section good">
+                      <div className="result-title">
+                        <FiCheckCircle /> Matching Skills
+                      </div>
+                      <div className="skill-chips">
+                        {(result.matchingSkills || []).length === 0 ? (
+                          <span className="skill-empty">No matching skills detected.</span>
+                        ) : (
+                          result.matchingSkills.map((skill, idx) => (
+                            <span className="skill-chip good" key={idx}>{skill}</span>
+                          ))
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="result-card skill-section missing">
+                      <div className="result-title">
+                        <FiAlertCircle /> Missing Skills (Gaps)
+                      </div>
+                      <div className="skill-chips">
+                        {(result.missingSkills || []).length === 0 ? (
+                          <span className="skill-empty">No skill gaps identified.</span>
+                        ) : (
+                          result.missingSkills.map((skill, idx) => (
+                            <span className="skill-chip missing" key={idx}>{skill}</span>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {result.resumeImprovements?.length > 0 && (
+                  <div className="result-card">
+                    <div className="result-title">
+                      <FiCpu /> Resume Improvement Areas
+                    </div>
+                    <ol className="insight-list">
+                      {result.resumeImprovements.map((item, idx) => (
+                        <li key={idx}>{item}</li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+
+                {result.interviewTopics?.length > 0 && (
+                  <div className="result-card">
+                    <div className="result-title">
+                      <FiTarget /> Recommended Interview Topics
+                    </div>
+                    <ul className="insight-list">
+                      {result.interviewTopics.map((topic, idx) => (
+                        <li key={idx}>{topic}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
                 {result.retrievedChunks && result.retrievedChunks.length > 0 && (
                   <div className="result-card">
@@ -208,16 +281,21 @@ function ResumeAnalyzer() {
                     </div>
                     <div className="chunk-list">
                       {result.retrievedChunks.map((chunk, idx) => {
-                        const score = Math.max(0, Math.min(100, chunk.score * 100));
+                        const rawScore = Number(chunk.score);
+                        const score = Number.isFinite(rawScore)
+                          ? Math.max(0, Math.min(100, rawScore * 100))
+                          : 0;
                         return (
                           <div className="chunk-item" key={idx}>
                             <div className="score-row">
                               <span className="score-text">
-                                {idx + 1}. Match {score.toFixed(1)}%
+                                {idx + 1}. {result.retrievalMode === "fallback" ? "Resume section" : `Match ${score.toFixed(1)}%`}
                               </span>
-                              <div className="score-bar">
-                                <div className="score-fill" style={{ width: `${score}%` }}></div>
-                              </div>
+                              {result.retrievalMode !== "fallback" && (
+                                <div className="score-bar">
+                                  <div className="score-fill" style={{ width: `${score}%` }}></div>
+                                </div>
+                              )}
                             </div>
                             <div className="chunk-text">{chunk.text}</div>
                           </div>

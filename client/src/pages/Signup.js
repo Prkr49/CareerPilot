@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import API from "../utils/api";
 import "../styles/Signup.css";
 import { FiUser, FiMail, FiLock, FiEye, FiEyeOff, FiCheckCircle, FiTarget } from "react-icons/fi";
@@ -119,9 +120,9 @@ function Signup() {
               <div>
                 <strong>{message}</strong>
                 <div style={{ marginTop: "0.5rem" }}>
-                  <a href="/" className="signup-link" style={{ marginLeft: 0, textDecoration: "underline" }}>
+                  <Link to="/" className="signup-link" style={{ marginLeft: 0, textDecoration: "underline" }}>
                     Go to Login
-                  </a>
+                  </Link>
                 </div>
               </div>
             </div>
@@ -134,9 +135,9 @@ function Signup() {
                 <span>{error}</span>
                 {isUnverified && (
                   <div style={{ marginTop: "0.5rem" }}>
-                    <a href={`/resend-verification?email=${encodeURIComponent(registeredEmail)}`} className="signup-link" style={{ marginLeft: 0, textDecoration: "underline" }}>
+                    <Link to={`/resend-verification?email=${encodeURIComponent(registeredEmail)}`} className="signup-link" style={{ marginLeft: 0, textDecoration: "underline" }}>
                       Resend Verification Email
-                    </a>
+                    </Link>
                   </div>
                 )}
               </div>
@@ -236,9 +237,9 @@ function Signup() {
 
           <p className="signup-text">
             Already have an account?{" "}
-            <a href="/" className="signup-link">
+            <Link to="/" className="signup-link">
               Login
-            </a>
+            </Link>
           </p>
         </div>
       </div>

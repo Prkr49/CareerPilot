@@ -1,6 +1,7 @@
 const { GoogleGenerativeAIEmbeddings } = require("@langchain/google-genai");
 
-const EMBEDDING_MODEL = process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-2";
+const getEmbeddingModel = () =>
+  process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-2";
 
 const getApiKey = () => {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -16,22 +17,28 @@ const getApiKey = () => {
  * Embeddings instance for chunk/document text.
  * taskType RETRIEVAL_DOCUMENT is how Google suggests tuning for indexed text.
  */
-const getDocumentEmbeddings = () =>
-  new GoogleGenerativeAIEmbeddings({
+const getDocumentEmbeddings = () => {
+  const model = getEmbeddingModel();
+  return new GoogleGenerativeAIEmbeddings({
     apiKey: getApiKey(),
-    modelName: EMBEDDING_MODEL,
+    model,
+    modelName: model,
     taskType: "RETRIEVAL_DOCUMENT",
   });
+};
 
 /**
- * Embeddings instance for a search query (job description).
+ * Embeddings instance for a search query (job description / follow-up question).
  * taskType RETRIEVAL_QUERY matches query-side embedding to indexed text.
  */
-const getQueryEmbeddings = () =>
-  new GoogleGenerativeAIEmbeddings({
+const getQueryEmbeddings = () => {
+  const model = getEmbeddingModel();
+  return new GoogleGenerativeAIEmbeddings({
     apiKey: getApiKey(),
-    modelName: EMBEDDING_MODEL,
+    model,
+    modelName: model,
     taskType: "RETRIEVAL_QUERY",
   });
+};
 
-module.exports = { getDocumentEmbeddings, getQueryEmbeddings };
+module.exports = { getDocumentEmbeddings, getQueryEmbeddings, getEmbeddingModel };

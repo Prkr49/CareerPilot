@@ -10,7 +10,7 @@ const rateLimiter = ({ windowMs = 15 * 60 * 1000, maxRequests = 10, message = "T
   const requestsMap = new Map();
 
   // Periodically clean up old rate limit entries every 5 minutes to keep memory usage low
-  setInterval(() => {
+  const cleanupTimer = setInterval(() => {
     const now = Date.now();
     for (const [ip, data] of requestsMap.entries()) {
       if (now - data.startTime > windowMs) {
@@ -18,6 +18,9 @@ const rateLimiter = ({ windowMs = 15 * 60 * 1000, maxRequests = 10, message = "T
       }
     }
   }, 5 * 60 * 1000);
+  if (typeof cleanupTimer.unref === "function") {
+    cleanupTimer.unref();
+  }
 
   return (req, res, next) => {
     const ip = req.ip || req.headers["x-forwarded-for"] || req.socket.remoteAddress;

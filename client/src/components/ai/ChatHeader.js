@@ -1,6 +1,10 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
+import { FiArrowLeft, FiMessageCircle } from "react-icons/fi";
 
 function ChatHeader() {
+  const navigate = useNavigate();
+
   return (
     <div className="chat-header">
       <div className="header-left">
@@ -12,7 +16,22 @@ function ChatHeader() {
         </div>
       </div>
 
-      {/* <button className="new-chat-btn">+ New Chat</button>*/}
+      <div className="header-actions">
+        <button
+          type="button"
+          className="header-nav-btn"
+          onClick={() => navigate("/resume-chat")}
+        >
+          <FiMessageCircle /> Skill Gap Chat
+        </button>
+        <button
+          type="button"
+          className="header-nav-btn"
+          onClick={() => navigate("/dashboard")}
+        >
+          <FiArrowLeft /> Dashboard
+        </button>
+      </div>
     </div>
   );
 }

@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "../styles/CareerAssistant.css";
 
 import ChatSidebar from "../components/ai/ChatSidebar";
@@ -7,66 +8,77 @@ import ChatInput from "../components/ai/ChatInput";
 import ChatWindow from "../components/ai/ChatWindow";
 import { createChat, getChats, addMessage, deleteChat } from "../services/chatService";
 
-function CareerAssistant() {
-  const [messages, setMessages] = useState([
-    {
-      sender: "ai",
-      text: "👋 Hello! I'm CareerPilot AI. Ask me anything about placements, interviews, resumes or coding.",
-    },
-  ]);
+const WELCOME_MESSAGE = {
+  sender: "ai",
+  isWelcome: true,
+  text: "👋 Hello! I'm CareerPilot AI. Ask me anything about placements, interviews, resumes or coding.",
+};
 
+function CareerAssistant() {
+  const navigate = useNavigate();
+  const activeChatIdRef = useRef(null);
+
+  const [messages, setMessages] = useState([WELCOME_MESSAGE]);
   const [input, setInput] = useState("");
   const [chats, setChats] = useState([]);
   const [currentChat, setCurrentChat] = useState(null);
+  const [sending, setSending] = useState(false);
 
-  useEffect(() => {
-    loadChats();
-  }, []);
-
-  useEffect(() => {
-    if (currentChat) {
-      if (currentChat.messages && currentChat.messages.length > 0) {
-        setMessages(currentChat.messages);
-      } else {
-        setMessages([
-          {
-            sender: "ai",
-            text: "👋 Hello! I'm CareerPilot AI. Ask me anything about placements, interviews, resumes or coding.",
-          },
-        ]);
+  const handleAuthError = useCallback(
+    (err) => {
+      if (err.response?.status === 401) {
+        localStorage.removeItem("token");
+        navigate("/");
+        return true;
       }
-    }
-  }, [currentChat]);
+      return false;
+    },
+    [navigate]
+  );
 
-  const loadChats = async () => {
+  const loadChats = useCallback(async () => {
     try {
       const data = await getChats();
-
       setChats(data);
-
       if (data.length > 0) {
         setCurrentChat(data[0]);
       }
     } catch (err) {
-      console.error(err);
+      if (!handleAuthError(err)) {
+        console.error(err);
+      }
     }
-  };
+  }, [handleAuthError]);
+
+  useEffect(() => {
+    if (!localStorage.getItem("token")) {
+      navigate("/");
+      return;
+    }
+    loadChats();
+  }, [navigate, loadChats]);
+
+  useEffect(() => {
+    activeChatIdRef.current = currentChat?._id || null;
+    if (currentChat) {
+      if (currentChat.messages && currentChat.messages.length > 0) {
+        setMessages(currentChat.messages);
+      } else {
+        setMessages([WELCOME_MESSAGE]);
+      }
+    }
+  }, [currentChat]);
+
   const handleNewChat = async () => {
     try {
       const chat = await createChat();
-
       setChats((prev) => [chat, ...prev]);
-
       setCurrentChat(chat);
-
-      setMessages([
-        {
-          sender: "ai",
-          text: "👋 Hello! I'm CareerPilot AI. Ask me anything about placements, interviews, resumes or coding.",
-        },
-      ]);
+      setMessages([WELCOME_MESSAGE]);
     } catch (err) {
-      console.error(err);
+      if (!handleAuthError(err)) {
+        console.error(err);
+      }
     }
   };
 
@@ -74,47 +86,53 @@ function CareerAssistant() {
     e.stopPropagation();
     try {
       await deleteChat(chatId);
-      setChats((prev) => prev.filter((c) => c._id !== chatId));
-      if (currentChat && currentChat._id === chatId) {
-        const remainingChats = chats.filter((c) => c._id !== chatId);
-        if (remainingChats.length > 0) {
-          setCurrentChat(remainingChats[0]);
-        } else {
-          setCurrentChat(null);
-          setMessages([
-            {
-              sender: "ai",
-              text: "👋 Hello! I'm CareerPilot AI. Ask me anything about placements, interviews, resumes or coding.",
-            },
-          ]);
+      setChats((prev) => {
+        const remaining = prev.filter((c) => c._id !== chatId);
+        if (activeChatIdRef.current === chatId) {
+          if (remaining.length > 0) {
+            setCurrentChat(remaining[0]);
+          } else {
+            setCurrentChat(null);
+            setMessages([WELCOME_MESSAGE]);
+          }
         }
-      }
+        return remaining;
+      });
     } catch (err) {
-      console.error(err);
+      if (!handleAuthError(err)) {
+        console.error(err);
+      }
     }
   };
 
-  const sendMessage = async () => {
-    if (!input.trim()) return;
+  const sendMessage = async (promptOverride) => {
+    const userMessage = String(promptOverride ?? input).trim();
+    if (!userMessage || sending) return;
 
-    const userMessage = input;
     setInput("");
+    setSending(true);
 
     let activeChat = currentChat;
     if (!activeChat) {
       try {
         activeChat = await createChat();
+        activeChatIdRef.current = activeChat._id;
         setChats((prev) => [activeChat, ...prev]);
         setCurrentChat(activeChat);
       } catch (err) {
-        console.error("Failed to create chat", err);
+        if (!handleAuthError(err)) {
+          console.error("Failed to create chat", err);
+        }
+        setSending(false);
         return;
       }
     }
 
+    const requestChatId = activeChat._id;
+
     // Add user message & temporary AI loading indicator to state
     setMessages((prev) => [
-      ...prev,
+      ...prev.filter((m) => !m.isWelcome),
       {
         sender: "user",
         text: userMessage,
@@ -127,30 +145,36 @@ function CareerAssistant() {
 
     try {
       // Single network call: saves user msg, gets Gemini response, saves AI msg & returns updated chat
-      const updatedChat = await addMessage(activeChat._id, "user", userMessage);
+      const updatedChat = await addMessage(requestChatId, "user", userMessage);
       setChats((prev) =>
         prev.map((c) => (c._id === updatedChat._id ? updatedChat : c))
       );
-      setCurrentChat((prevChat) =>
-        prevChat?._id === updatedChat._id ? updatedChat : prevChat
-      );
 
-      if (updatedChat.messages) {
-        setMessages(updatedChat.messages);
+      if (activeChatIdRef.current === updatedChat._id) {
+        setCurrentChat(updatedChat);
+        if (updatedChat.messages) {
+          setMessages(updatedChat.messages);
+        }
       }
     } catch (error) {
-      console.error(error);
-
-      setMessages((prev) => {
-        const updated = [...prev];
-        updated[updated.length - 1] = {
-          sender: "ai",
-          text: "❌ Sorry, something went wrong.",
-        };
-        return updated;
-      });
+      if (!handleAuthError(error)) {
+        console.error(error);
+        if (activeChatIdRef.current === requestChatId) {
+          setMessages((prev) => {
+            const updated = [...prev];
+            updated[updated.length - 1] = {
+              sender: "ai",
+              text: "❌ Sorry, something went wrong.",
+            };
+            return updated;
+          });
+        }
+      }
+    } finally {
+      setSending(false);
     }
   };
+
   return (
     <div className="career-page">
       <ChatSidebar
@@ -165,12 +189,16 @@ function CareerAssistant() {
         <ChatHeader />
 
         <div className="chat-area">
-          <ChatWindow messages={messages} />
+          <ChatWindow
+            messages={messages}
+            onSelectPrompt={(prompt) => sendMessage(prompt)}
+          />
         </div>
         <ChatInput
           input={input}
           setInput={setInput}
           sendMessage={sendMessage}
+          disabled={sending}
         />
       </div>
     </div>

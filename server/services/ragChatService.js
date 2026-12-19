@@ -19,7 +19,7 @@ const formatChunks = (chunks = []) =>
 
 const toGeminiHistory = (messages = []) => {
   const normalized = messages
-    .filter((message) => message && message.text && message.sender)
+    .filter((message) => message && typeof message.text === "string" && message.text.trim() && message.sender)
     .map((message) => ({
       role: message.sender === "user" ? "user" : "model",
       parts: [{ text: String(message.text) }],
@@ -41,6 +41,8 @@ const toGeminiHistory = (messages = []) => {
 
   return merged.slice(-10);
 };
+
+exports.toGeminiHistory = toGeminiHistory;
 
 const buildPrompt = ({ question, analysis, retrievedChunks }) =>
   [
@@ -87,12 +89,22 @@ exports.generateRagChatAnswer = async ({
   try {
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
     const model = genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
+      model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+      systemInstruction:
+        "You are CareerPilot's RAG-grounded career coach. Answer strictly using the provided resume sections, job description, and saved gap analysis.",
     });
+
+    const formattedHistory = toGeminiHistory(history);
+    while (
+      formattedHistory.length > 0 &&
+      formattedHistory[formattedHistory.length - 1].role === "user"
+    ) {
+      formattedHistory.pop();
+    }
 
     const result = await model.generateContent({
       contents: [
-        ...toGeminiHistory(history),
+        ...formattedHistory,
         {
           role: "user",
           parts: [

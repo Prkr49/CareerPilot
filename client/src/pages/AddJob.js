@@ -1,15 +1,26 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import API from "../utils/api";
 import "../styles/AddJob.css";
-import { FiBriefcase, FiLink, FiFileText, FiTarget, FiPlus, FiArrowLeft } from "react-icons/fi";
+import { FiBriefcase, FiLink, FiFileText, FiTarget, FiPlus, FiArrowLeft, FiAlertCircle } from "react-icons/fi";
 
 function AddJob() {
+  const navigate = useNavigate();
   const [form, setForm] = useState({
     jobTitle: "",
     company: "",
     jobLink: "",
+    status: "applied",
     notes: ""
   });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!localStorage.getItem("token")) {
+      navigate("/");
+    }
+  }, [navigate]);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -17,13 +28,21 @@ function AddJob() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
+    setLoading(true);
 
     try {
       await API.post("/jobs", form);
-      alert("Job added successfully!");
-      window.location.href = "/dashboard";
-    } catch (error) {
-      alert("Failed to add job");
+      navigate("/dashboard");
+    } catch (err) {
+      if (err.response?.status === 401) {
+        localStorage.removeItem("token");
+        navigate("/");
+        return;
+      }
+      setError(err.response?.data?.msg || "Failed to add job. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -39,6 +58,13 @@ function AddJob() {
           <p>Keep track of every opportunity and never miss your dream job.</p>
         </div>
 
+        {error && (
+          <div className="alert-banner alert-error" style={{ marginBottom: "1rem" }}>
+            <FiAlertCircle className="alert-icon" />
+            <span>{error}</span>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit}>
           
           <div className="addjob-input-group">
@@ -48,8 +74,10 @@ function AddJob() {
               type="text"
               placeholder="Job Title"
               className="addjob-input"
+              value={form.jobTitle}
               onChange={handleChange}
               required
+              disabled={loading}
             />
           </div>
 
@@ -60,8 +88,10 @@ function AddJob() {
               type="text"
               placeholder="Company"
               className="addjob-input"
+              value={form.company}
               onChange={handleChange}
               required
+              disabled={loading}
             />
           </div>
 
@@ -69,30 +99,51 @@ function AddJob() {
             <FiLink className="addjob-icon" />
             <input
               name="jobLink"
-              type="text"
-              placeholder="Job Link"
+              type="url"
+              placeholder="Job Link (https://...)"
               className="addjob-input"
+              value={form.jobLink}
               onChange={handleChange}
+              disabled={loading}
             />
+          </div>
+
+          <div className="addjob-input-group">
+            <FiTarget className="addjob-icon" />
+            <select
+              name="status"
+              className="addjob-input"
+              value={form.status}
+              onChange={handleChange}
+              disabled={loading}
+            >
+              <option value="applied">Applied</option>
+              <option value="screening">Screening</option>
+              <option value="interview">Interview</option>
+              <option value="offer">Offer</option>
+              <option value="rejected">Rejected</option>
+            </select>
           </div>
 
           <div className="addjob-input-group">
             <FiFileText className="addjob-icon" />
             <textarea
               name="notes"
-              placeholder="Notes"
+              placeholder="Notes (referral, interview date, salary range...)"
               className="addjob-input"
+              value={form.notes}
               onChange={handleChange}
+              disabled={loading}
             ></textarea>
           </div>
 
           <div className="addjob-actions">
-            <button type="submit" className="btn-addjob-primary">
-              <FiPlus /> Add Job
+            <button type="submit" className="btn-addjob-primary" disabled={loading}>
+              <FiPlus /> {loading ? "Adding..." : "Add Job"}
             </button>
             <button
               type="button"
-              onClick={() => (window.location.href = "/dashboard")}
+              onClick={() => navigate("/dashboard")}
               className="btn-addjob-secondary"
             >
               <FiArrowLeft /> Back to Dashboard

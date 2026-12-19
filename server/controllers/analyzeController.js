@@ -1,3 +1,4 @@
+const path = require("path");
 const mongoose = require("mongoose");
 const { Document } = require("@langchain/core/documents");
 const { RecursiveCharacterTextSplitter } = require("@langchain/textsplitters");
@@ -13,7 +14,7 @@ const {
  * @route   POST /api/analyze/resume
  * @desc    Upload resume PDF -> extract text -> chunk -> embed -> store in
  *          MongoDB Atlas Vector Search -> semantic retrieval against a job
- *          description (pasted or uploaded).
+ *          description (pasted or uploaded) -> Gemini structured analysis.
  * @access  Private
  */
 exports.uploadAndIndexResume = async (req, res) => {
@@ -25,6 +26,11 @@ exports.uploadAndIndexResume = async (req, res) => {
 
     if (!resumeFile) {
       return res.status(400).json({ msg: "Resume PDF file is required" });
+    }
+
+    const resumeExt = path.extname(resumeFile.originalname || "").toLowerCase();
+    if (resumeFile.mimetype !== "application/pdf" && resumeExt !== ".pdf") {
+      return res.status(400).json({ msg: "Resume file must be a PDF" });
     }
 
     const userId = req.user;
@@ -77,20 +83,54 @@ exports.uploadAndIndexResume = async (req, res) => {
     );
 
     // 4. Embed chunks and store vectors in MongoDB Atlas
-    //    (createSearchIndex / ATLAS_VECTOR_INDEX must exist first)
-    await storeResumeChunks({ userId, analysisId: analysis._id, docs });
+    let retrievalMode = "atlas";
+    try {
+      await storeResumeChunks({ userId, analysisId: analysis._id, docs });
+    } catch (vectorError) {
+      if (!process.env.GEMINI_API_KEY) {
+        throw vectorError;
+      }
+      console.warn(
+        "Atlas vector indexing unavailable, falling back to stored resume chunks:",
+        vectorError.message
+      );
+      retrievalMode = "fallback";
+    }
 
     analysis.chunks = chunkTexts.map((text) => ({ text }));
     analysis.chunkCount = chunkTexts.length;
+    analysis.retrievalMode = retrievalMode;
 
     // 5. Semantic retrieval by job description (optional)
     if (jobDescription) {
-      const retrieved = await searchSimilarChunks({
-        userId,
-        analysisId: analysis._id,
-        queryText: jobDescription,
-        k: 5,
-      });
+      let retrieved = [];
+
+      if (retrievalMode === "atlas") {
+        try {
+          retrieved = await searchSimilarChunks({
+            userId,
+            analysisId: analysis._id,
+            queryText: jobDescription,
+            k: 5,
+          });
+        } catch (searchError) {
+          console.warn(
+            "Atlas vector search unavailable, falling back to stored resume chunks:",
+            searchError.message
+          );
+          retrievalMode = "fallback";
+          analysis.retrievalMode = retrievalMode;
+        }
+      }
+
+      if (retrieved.length === 0) {
+        retrievalMode = "fallback";
+        analysis.retrievalMode = retrievalMode;
+        retrieved = chunkTexts.slice(0, 5).map((text) => ({
+          text,
+          score: 0,
+        }));
+      }
 
       analysis.retrievedChunks = retrieved;
 
@@ -110,6 +150,7 @@ exports.uploadAndIndexResume = async (req, res) => {
         jobDescriptionFileName: jdFile?.originalname,
         numPages,
         chunkCount: chunkTexts.length,
+        retrievalMode,
         retrievedChunks: retrieved,
         ...aiAnalysis,
       });
@@ -124,6 +165,7 @@ exports.uploadAndIndexResume = async (req, res) => {
       jobDescriptionFileName: jdFile?.originalname,
       numPages,
       chunkCount: chunkTexts.length,
+      retrievalMode,
       message: "Resume indexed successfully. No job description provided.",
     });
   } catch (error) {
@@ -138,7 +180,39 @@ exports.uploadAndIndexResume = async (req, res) => {
       }
     }
 
-    res.status(500).json({ msg: "Server error" });
+    const message =
+      error.message && error.message.includes("GEMINI_API_KEY")
+        ? error.message
+        : error.message && error.message.includes("embeddings")
+          ? error.message
+          : error.message && error.message.includes("unparseable")
+            ? error.message
+            : "Failed to analyze resume";
+
+    res.status(500).json({ msg: message });
+  }
+};
+
+/**
+ * @route   GET /api/analyze
+ * @desc    List saved resume analyses for the authenticated user.
+ * @access  Private
+ */
+exports.getAnalyses = async (req, res) => {
+  try {
+    const analyses = await ResumeAnalysis.find({ user: req.user })
+      .select("-resumeText -chunks")
+      .sort({ createdAt: -1 });
+
+    res.json(
+      analyses.map((analysis) => ({
+        analysisId: analysis._id,
+        ...analysis.toObject(),
+      }))
+    );
+  } catch (error) {
+    console.error("Get Analyses Error:", error);
+    res.status(500).json({ msg: "Failed to fetch analyses" });
   }
 };
 
@@ -149,6 +223,10 @@ exports.uploadAndIndexResume = async (req, res) => {
  */
 exports.getAnalysis = async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ msg: "Invalid analysis id" });
+    }
+
     const analysis = await ResumeAnalysis.findOne({
       _id: req.params.id,
       user: req.user,

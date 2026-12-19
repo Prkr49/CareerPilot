@@ -1,17 +1,17 @@
-const { GoogleGenerativeAI } = require("@google/generative-ai");
+const { GoogleGenerativeAI, SchemaType } = require("@google/generative-ai");
 
 /**
  * Structured JSON contract returned by Gemini for a resume + job description
  * comparison. Keys are produced directly by the model, then normalized.
  */
 const ANALYSIS_SCHEMA = {
-  type: "OBJECT",
+  type: SchemaType.OBJECT,
   properties: {
-    matchScore: { type: "NUMBER" },
-    matchingSkills: { type: "ARRAY", items: { type: "STRING" } },
-    missingSkills: { type: "ARRAY", items: { type: "STRING" } },
-    resumeImprovements: { type: "ARRAY", items: { type: "STRING" } },
-    interviewTopics: { type: "ARRAY", items: { type: "STRING" } },
+    matchScore: { type: SchemaType.NUMBER },
+    matchingSkills: { type: SchemaType.ARRAY, items: { type: SchemaType.STRING } },
+    missingSkills: { type: SchemaType.ARRAY, items: { type: SchemaType.STRING } },
+    resumeImprovements: { type: SchemaType.ARRAY, items: { type: SchemaType.STRING } },
+    interviewTopics: { type: SchemaType.ARRAY, items: { type: SchemaType.STRING } },
   },
   required: [
     "matchScore",
@@ -23,12 +23,17 @@ const ANALYSIS_SCHEMA = {
 };
 
 const buildPrompt = ({ jobDescription, retrievedChunks }) => {
-  const sections = retrievedChunks
-    .map(
-      (chunk, idx) =>
-        `[Section ${idx + 1}] (relevance ${chunk.score.toFixed(3)})\n${chunk.text}`
-    )
-    .join("\n\n");
+  const sections =
+    Array.isArray(retrievedChunks) && retrievedChunks.length > 0
+      ? retrievedChunks
+          .map((chunk, idx) => {
+            const relevance = Number.isFinite(chunk.score)
+              ? ` (relevance ${chunk.score.toFixed(3)})`
+              : "";
+            return `[Section ${idx + 1}]${relevance}\n${chunk.text}`;
+          })
+          .join("\n\n")
+      : "No resume sections were provided.";
 
   return [
     "You are an expert career advisor and ATS resume reviewer.",
@@ -100,7 +105,7 @@ exports.generateResumeAnalysis = async ({ jobDescription, retrievedChunks }) => 
 
   const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
   const model = genAI.getGenerativeModel({
-    model: "gemini-2.5-flash",
+    model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
   });
 
   const result = await model.generateContent({

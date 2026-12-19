@@ -1,9 +1,18 @@
 const { BrevoClient } = require('@getbrevo/brevo');
 
-// Initialize Brevo client
-const brevo = new BrevoClient({
-  apiKey: process.env.BREVO_API_KEY,
-});
+// Lazily initialize Brevo client so missing env at require time doesn't lock it undefined
+const getBrevoClient = () =>
+  new BrevoClient({
+    apiKey: process.env.BREVO_API_KEY,
+  });
+
+const escapeHtml = (value) =>
+  String(value || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
 /**
  * Utility function to send emails using Brevo.
@@ -117,7 +126,7 @@ const sendEmail = async (options) => {
       </div>
       <div class="email-body">
         <h2>Password Reset Request</h2>
-        <p>Hello ${options.name || "CareerPilot User"},</p>
+        <p>Hello ${escapeHtml(options.name || "CareerPilot User")},</p>
         <p>We received a request to reset the password associated with your CareerPilot account. Click the button below to proceed with setting up a new password.</p>
         
         <div class="btn-container">
@@ -150,10 +159,12 @@ const sendEmail = async (options) => {
   const subject = options.subject || "CareerPilot Password Reset";
 
   // Log in development console for easy testing/debugging
-  console.log(`[Email Utility] Password Reset Link generated for ${toEmail}: ${options.resetUrl}`);
+  if (process.env.NODE_ENV !== "production") {
+    console.log(`[Email Utility] Password Reset Link generated for ${toEmail}: ${options.resetUrl}`);
+  }
 
   try {
-    const data = await brevo.transactionalEmails.sendTransacEmail({
+    const data = await getBrevoClient().transactionalEmails.sendTransacEmail({
       subject: subject,
       htmlContent: htmlTemplate,
       sender: { name: "CareerPilot Auth", email: fromEmail },
@@ -277,7 +288,7 @@ const sendVerificationEmail = async (options) => {
       </div>
       <div class="email-body">
         <h2>Welcome to CareerPilot!</h2>
-        <p>Hello <strong>${options.name || "CareerPilot User"}</strong>,</p>
+        <p>Hello <strong>${escapeHtml(options.name || "CareerPilot User")}</strong>,</p>
         <p>Thank you for signing up for CareerPilot. Please verify your email address by clicking the button below to activate your account and start managing your job search.</p>
         
         <div class="btn-container">
@@ -309,10 +320,12 @@ const sendVerificationEmail = async (options) => {
   const toEmail = options.email;
   const subject = options.subject || "Verify Your CareerPilot Account";
 
-  console.log(`[Email Utility] Verification Link generated for ${toEmail}: ${options.verificationUrl}`);
+  if (process.env.NODE_ENV !== "production") {
+    console.log(`[Email Utility] Verification Link generated for ${toEmail}: ${options.verificationUrl}`);
+  }
 
   try {
-    const data = await brevo.transactionalEmails.sendTransacEmail({
+    const data = await getBrevoClient().transactionalEmails.sendTransacEmail({
       subject: subject,
       htmlContent: htmlTemplate,
       sender: { name: "CareerPilot Auth", email: fromEmail },

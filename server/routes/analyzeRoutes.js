@@ -4,6 +4,7 @@ const multer = require("multer");
 const auth = require("../middleware/auth");
 const {
   uploadAndIndexResume,
+  getAnalyses,
   getAnalysis,
 } = require("../controllers/analyzeController");
 
@@ -12,6 +13,13 @@ const upload = multer({
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB per file
   fileFilter: (req, file, cb) => {
     const extension = (file.originalname || "").split(".").pop().toLowerCase();
+
+    if (file.fieldname === "resume") {
+      if (file.mimetype === "application/pdf" || extension === "pdf") {
+        return cb(null, true);
+      }
+      return cb(new Error("Resume must be a PDF file"));
+    }
 
     if (
       file.mimetype === "application/pdf" ||
@@ -40,6 +48,9 @@ const uploadErrorHandler = (err, req, res, next) => {
   }
   next();
 };
+
+// List saved resume analyses for the authenticated user
+router.get("/", auth, getAnalyses);
 
 // Upload resume PDF (field "resume") + optional job description as pasted text
 // ("jobDescription") and/or as a file with the same field name.

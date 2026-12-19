@@ -1,21 +1,54 @@
+const mongoose = require("mongoose");
 const Chat = require("../models/Chat");
 const ResumeAnalysis = require("../models/ResumeAnalysis");
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 const { searchSimilarChunks } = require("../services/vectorService");
-const { generateRagChatAnswer } = require("../services/ragChatService");
+const {
+  generateRagChatAnswer,
+  toGeminiHistory,
+} = require("../services/ragChatService");
 
-// Helper to query Gemini AI for general career chats
-const getAiResponse = async (prompt) => {
+const CAREER_SYSTEM_INSTRUCTION = [
+  "You are CareerPilot AI, a personalized career mentor and technical coach.",
+  "Help candidates with:",
+  "- Interview preparation (behavioral STAR answers, technical & system design prep, company-specific tips)",
+  "- Resume reviews and ATS optimization",
+  "- Coding assistance (DSA, algorithms, debugging, React, Node.js, Java, Python, SQL)",
+  "- Personalized career roadmaps, learning plans, and job search strategy",
+  "Use clear, concise, well-structured Markdown formatting with actionable steps.",
+].join("\n");
+
+// Helper to query Gemini AI for multi-turn general career chats
+const getAiResponse = async (prompt, history = []) => {
   try {
     if (!process.env.GEMINI_API_KEY) {
       return "Gemini API key is not configured.";
     }
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
     const model = genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
+      model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+      systemInstruction: CAREER_SYSTEM_INSTRUCTION,
     });
-    const result = await model.generateContent(prompt);
-    return result.response.text();
+
+    const formattedHistory = toGeminiHistory(history);
+    while (
+      formattedHistory.length > 0 &&
+      formattedHistory[formattedHistory.length - 1].role === "user"
+    ) {
+      formattedHistory.pop();
+    }
+
+    const result = await model.generateContent({
+      contents: [
+        ...formattedHistory,
+        {
+          role: "user",
+          parts: [{ text: String(prompt) }],
+        },
+      ],
+      generationConfig: { temperature: 0.5 },
+    });
+    return result.response.text() || "Sorry, I couldn't generate a response.";
   } catch (error) {
     console.error("Gemini AI Error:", error);
     return "Sorry, I couldn't generate a response.";
@@ -29,6 +62,10 @@ exports.createChat = async (req, res) => {
 
     let analysis = null;
     if (analysisId) {
+      if (!mongoose.isValidObjectId(analysisId)) {
+        return res.status(400).json({ message: "Invalid analysis id" });
+      }
+
       analysis = await ResumeAnalysis.findOne({
         _id: analysisId,
         user: req.user,
@@ -72,6 +109,10 @@ exports.getChats = async (req, res) => {
 // Get one chat
 exports.getChat = async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid chat id" });
+    }
+
     const chat = await Chat.findOne({
       _id: req.params.id,
       user: req.user,
@@ -91,6 +132,10 @@ exports.getChat = async (req, res) => {
 // Delete chat
 exports.deleteChat = async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid chat id" });
+    }
+
     const chat = await Chat.findOneAndDelete({
       _id: req.params.id,
       user: req.user,
@@ -111,9 +156,18 @@ exports.deleteChat = async (req, res) => {
 // chat is linked to a resume analysis.
 exports.addMessage = async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid chat id" });
+    }
+
     const { sender = "user", text } = req.body;
 
-    if (!text || !String(text).trim()) {
+    if (!["user", "ai"].includes(sender)) {
+      return res.status(400).json({ message: "Invalid message sender" });
+    }
+
+    const cleanedText = String(text || "").trim();
+    if (!cleanedText) {
       return res.status(400).json({ message: "Message text is required" });
     }
 
@@ -135,12 +189,15 @@ exports.addMessage = async (req, res) => {
 
     chat.messages.push({
       sender,
-      text,
+      text: cleanedText,
     });
 
     // Rename chat using first user message
     if (chat.title === "New Chat" && sender === "user") {
-      chat.title = text.length > 35 ? text.substring(0, 35) + "..." : text;
+      chat.title =
+        cleanedText.length > 35
+          ? cleanedText.substring(0, 35) + "..."
+          : cleanedText;
     }
 
     // Generate AI response if message is from user
@@ -155,7 +212,13 @@ exports.addMessage = async (req, res) => {
       let aiText;
 
       if (analysis) {
-        let retrievedChunks = analysis.retrievedChunks || [];
+        let retrievedChunks =
+          analysis.retrievedChunks?.length > 0
+            ? analysis.retrievedChunks
+            : (analysis.chunks || []).slice(0, 5).map((chunk) => ({
+                text: chunk.text,
+                score: 0,
+              }));
 
         // Re-retrieve sections using the follow-up question as the query.
         // Fall back to the sections saved at upload time if vector search is
@@ -164,7 +227,7 @@ exports.addMessage = async (req, res) => {
           const freshChunks = await searchSimilarChunks({
             userId: req.user,
             analysisId: chat.analysisId,
-            queryText: text,
+            queryText: cleanedText,
             k: 5,
           });
           if (freshChunks.length > 0) {
@@ -175,13 +238,13 @@ exports.addMessage = async (req, res) => {
         }
 
         aiText = await generateRagChatAnswer({
-          question: text,
+          question: cleanedText,
           analysis,
           retrievedChunks,
           history,
         });
       } else {
-        aiText = await getAiResponse(text);
+        aiText = await getAiResponse(cleanedText, history);
       }
 
       chat.messages.push({
