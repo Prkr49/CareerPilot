@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import API from "../utils/api";
+import ThemeToggle from "../components/ThemeToggle";
 import "../styles/Signup.css";
 import { FiUser, FiMail, FiLock, FiEye, FiEyeOff, FiCheckCircle, FiTarget } from "react-icons/fi";
 
@@ -75,6 +76,8 @@ function Signup() {
 
   return (
     <div className="login-wrapper">
+      <ThemeToggle className="theme-toggle-floating" />
+
       {/* Left Side (Branding & Info) */}
       <div className="login-left">
         <div className="left-content">

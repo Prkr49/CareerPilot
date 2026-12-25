@@ -71,6 +71,18 @@ body {
   z-index: 60;
 }
 
+@media (max-width: 640px) {
+  .theme-toggle-floating {
+    top: 1rem;
+    right: 1rem;
+  }
+
+  .theme-toggle-btn {
+    padding: 0.45rem 0.85rem;
+    font-size: 0.8rem;
+  }
+}
+
 [data-theme="dark"] .theme-toggle-btn {
   background: rgba(30, 41, 59, 0.85);
   border-color: rgba(148, 163, 184, 0.28);

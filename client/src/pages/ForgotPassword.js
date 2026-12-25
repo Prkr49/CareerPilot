@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import API from "../utils/api";
+import ThemeToggle from "../components/ThemeToggle";
 import "../styles/Login.css";
 import "../styles/ForgotPassword.css";
 import { FiMail, FiCheckCircle, FiTarget, FiArrowLeft, FiAlertCircle } from "react-icons/fi";
@@ -31,6 +32,8 @@ function ForgotPassword() {
 
   return (
     <div className="login-wrapper">
+      <ThemeToggle className="theme-toggle-floating" />
+
       {/* Left Side (Branding & Info) */}
       <div className="login-left">
         <div className="left-content">
